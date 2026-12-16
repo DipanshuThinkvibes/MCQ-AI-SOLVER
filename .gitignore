@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit real keys)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+coverage/
+.expo/
+web-build/
+
+# Google service-account credentials
+*service-account*.json
+gcp-credentials*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
