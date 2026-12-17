@@ -1,25 +1,53 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "MCQ AI Solver",
+    "slug": "mcq-ai-solver",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.mcqaisolver",
+      "infoPlist": {
+        "NSCameraUsageDescription": "MCQ AI Solver uses the camera to photograph multiple-choice questions.",
+        "NSPhotoLibraryUsageDescription": "MCQ AI Solver needs photo access so you can pick a question image."
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#6D5EF5",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.example.mcqaisolver"
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow MCQ AI Solver to use your camera to photograph questions.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow MCQ AI Solver to open your photos to pick a question image.",
+          "cameraPermission": "Allow MCQ AI Solver to use your camera to photograph questions."
+        }
+      ],
+      "expo-audio"
+    ],
+    "scheme": "mcqaisolver",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
