@@ -45,6 +45,8 @@ const EnvSchema = z.object({
   GOOGLE_APPLICATION_CREDENTIALS: optionalString,
   /** Vision-capable Gemini model for OCR. Falls back to GEMINI_MODEL when empty. */
   GEMINI_OCR_MODEL: optionalString,
+  /** Shared secret sent to a deployed Python OCR service as X-OCR-Token (its OCR_ACCESS_TOKEN). */
+  PYTHON_OCR_TOKEN: optionalString,
   /** Local Python OCR service (ocr-service/). Use 127.0.0.1, not localhost, on Windows. */
   PYTHON_OCR_URL: z.string().optional().default('http://127.0.0.1:8000'),
   OCR_TIMEOUT_MS: intWithDefault(45000, 5000, 180000),

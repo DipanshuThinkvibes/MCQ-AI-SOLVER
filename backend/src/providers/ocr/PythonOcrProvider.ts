@@ -30,7 +30,11 @@ export class PythonOcrProvider implements OcrProvider {
   readonly isMock = false;
   private readonly baseUrl: string;
 
-  constructor(baseUrl: string | undefined) {
+  constructor(
+    baseUrl: string | undefined,
+    /** Shared secret for a deployed OCR service (matches its OCR_ACCESS_TOKEN). */
+    private readonly token?: string,
+  ) {
     this.baseUrl = (baseUrl || 'http://127.0.0.1:8000').replace(/\/+$/, '');
   }
 
@@ -49,7 +53,12 @@ export class PythonOcrProvider implements OcrProvider {
 
     let res: Response;
     try {
-      res = await fetch(`${this.baseUrl}/ocr`, { method: 'POST', body: form, signal });
+      res = await fetch(`${this.baseUrl}/ocr`, {
+        method: 'POST',
+        body: form,
+        headers: this.token ? { 'X-OCR-Token': this.token } : undefined,
+        signal,
+      });
     } catch (err) {
       if (signal.aborted) throw err;
       const cause = (err as { cause?: { code?: string } }).cause?.code;

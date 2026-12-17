@@ -17,6 +17,9 @@ from mcq_parser import parse_mcqs
 from ocr_engine import LOW_CONFIDENCE, get_engine, run_ocr
 
 MAX_MB = int(os.environ.get("OCR_MAX_UPLOAD_MB", "10"))
+# Optional shared secret. When set (recommended once deployed), requests must send the
+# header "X-OCR-Token" with the same value; the backend sends it from PYTHON_OCR_TOKEN.
+ACCESS_TOKEN = os.environ.get("OCR_ACCESS_TOKEN", "").strip()
 SIGNATURES = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF", b"BM")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -37,6 +40,8 @@ def health():
 
 @app.post("/ocr")
 def ocr():
+    if ACCESS_TOKEN and request.headers.get("X-OCR-Token", "") != ACCESS_TOKEN:
+        return error(401, "UNAUTHORIZED", "Missing or wrong X-OCR-Token header.")
     file = request.files.get("image")
     if file is None:
         return error(400, "IMAGE_REQUIRED", 'Send the image as multipart/form-data field "image".')
@@ -88,8 +93,9 @@ def too_large(_e):
 
 
 if __name__ == "__main__":
-    host = os.environ.get("OCR_HOST", "127.0.0.1")
-    port = int(os.environ.get("OCR_PORT", "8000"))
+    # Local: 127.0.0.1:8000. On a host such as Render, PORT is set and we listen on all interfaces.
+    host = os.environ.get("OCR_HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
+    port = int(os.environ.get("PORT") or os.environ.get("OCR_PORT", "8000"))
     log.info("Loading OCR model...")
     get_engine()
     log.info("Python OCR service ready on http://%s:%d", host, port)

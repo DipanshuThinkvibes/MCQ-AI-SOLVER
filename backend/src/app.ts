@@ -42,7 +42,7 @@ export function buildServices(config: AppConfig, overrides: AppOverrides = {}) {
         mock: new MockOcrProvider(overrides.mockOcrDelayMs ?? 900),
         'google-vision': new GoogleVisionOcrProvider(config.GOOGLE_APPLICATION_CREDENTIALS),
         'gemini-vision': new GeminiVisionOcrProvider(config.GEMINI_API_KEY, config.GEMINI_OCR_MODEL ?? config.GEMINI_MODEL),
-        python: new PythonOcrProvider(config.PYTHON_OCR_URL),
+        python: new PythonOcrProvider(config.PYTHON_OCR_URL, config.PYTHON_OCR_TOKEN),
       },
       config.OCR_PROVIDER,
       config.OCR_TIMEOUT_MS,
