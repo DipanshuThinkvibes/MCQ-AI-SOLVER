@@ -29,7 +29,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     };
   } else if (err instanceof multer.MulterError) {
     status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-    body = { code: err.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR', message: err.message };
+    const message =
+      err.code === 'LIMIT_UNEXPECTED_FILE'
+        ? `Unexpected file field "${err.field ?? ''}". Upload the image in the field named "image".`
+        : err.message;
+    body = { code: err.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR', message };
   } else if ((err as { type?: string }).type === 'entity.too.large') {
     status = 413;
     body = { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' };
@@ -39,7 +43,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
 
   if (status >= 500) logger.error('request failed', { requestId, path: req.path, error: describeError(err) });
-  else logger.debug('request rejected', { requestId, path: req.path, code: body.code });
+  else logger.info('request rejected', { requestId, method: req.method, path: req.originalUrl.split('?')[0], status, code: body.code, message: body.message });
 
   res.status(status).json({ error: { ...body, requestId } } satisfies ApiErrorBody);
 };

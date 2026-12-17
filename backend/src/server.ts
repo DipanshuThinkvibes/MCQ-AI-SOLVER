@@ -18,7 +18,7 @@ const server = app.listen(config.PORT, config.HOST, () => {
   logger.info(`MCQ AI Solver backend listening on http://${config.HOST}:${config.PORT}`);
   for (const ip of lanAddresses()) logger.info(`Phone URL candidate: http://${ip}:${config.PORT}`);
   logger.info(config.MOCK_AI_ENABLED ? 'MOCK_AI_ENABLED=true: AI answers are simulated (Demo Mode)' : 'Live AI providers enabled');
-  logger.info(`OCR provider: ${config.OCR_PROVIDER}`);
+  logger.info(`OCR provider: ${config.OCR_PROVIDER}${config.OCR_PROVIDER === 'mock' ? ' (Demo: returns sample questions, image is not read)' : ''}`);
 });
 
 const shutdown = () => server.close(() => process.exit(0));

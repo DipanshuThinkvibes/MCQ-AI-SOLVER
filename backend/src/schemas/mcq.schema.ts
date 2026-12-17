@@ -107,5 +107,5 @@ export const VerifyRequestSchema = z.object({
 export type VerifyRequest = z.infer<typeof VerifyRequestSchema>;
 
 export const OcrRequestFieldsSchema = z.object({
-  provider: z.enum(['default', 'mock', 'google-vision']).optional().default('default'),
+  provider: z.enum(['default', 'mock', 'google-vision', 'gemini-vision', 'python']).optional().default('default'),
 });

@@ -29,6 +29,8 @@ const EnvSchema = z.object({
   OPENAI_MODEL: optionalString,
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: optionalString,
+  /** Second Gemini model tried when the main one keeps failing (rate limit, overload, empty). */
+  GEMINI_FALLBACK_MODEL: z.string().optional().transform((v) => (v ?? '').trim() || 'gemini-2.5-flash'),
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_MODEL: optionalString,
   DEEPSEEK_API_KEY: optionalString,
@@ -39,8 +41,13 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ?? '').trim().toLowerCase() || 'mock')
-    .pipe(z.enum(['mock', 'google-vision'])),
+    .pipe(z.enum(['mock', 'google-vision', 'gemini-vision', 'python'])),
   GOOGLE_APPLICATION_CREDENTIALS: optionalString,
+  /** Vision-capable Gemini model for OCR. Falls back to GEMINI_MODEL when empty. */
+  GEMINI_OCR_MODEL: optionalString,
+  /** Local Python OCR service (ocr-service/). Use 127.0.0.1, not localhost, on Windows. */
+  PYTHON_OCR_URL: z.string().optional().default('http://127.0.0.1:8000'),
+  OCR_TIMEOUT_MS: intWithDefault(45000, 5000, 180000),
 
   AI_REQUEST_TIMEOUT_MS: intWithDefault(30000, 1000, 180000),
   MOCK_AI_ENABLED: boolish,

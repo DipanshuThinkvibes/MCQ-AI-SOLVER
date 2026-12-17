@@ -11,8 +11,24 @@ export interface ParsedMcq {
 
 const OPTION_LINE = /^\s*[([]?\s*([A-Ha-h]|[1-8])\s*[)\].:-]\s*(.+)$/;
 const INLINE_OPTION = /(?:^|\s)[([]?([A-Ha-h])[)\].]\s+/g;
-const MULTI_HINTS =
-  /(select|choose|mark|pick)\s+(all|two|three|more than one|every)|all that apply|one or more|multiple (correct|answers)/i;
+export const MULTI_HINTS =
+  /(select|choose|mark|pick|tick|identify)\s+(all|any\s+|the\s+)?(two|three|four|2|3|4|more than one|every|all)|all that apply|one or more|more than one (option|answer|is correct)|multiple (correct|answers|options)|(two|three|2|3) (correct|right) (answers|options)|which of the following are (correct|true|incorrect|false)/i;
+
+const COUNT_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, '2': 2, '3': 3, '4': 4 };
+
+/** How many answers the wording asks for ("Select the two best options" -> 2), or null if not stated. */
+export function expectedAnswerCount(q: { question: string }): number | null {
+  const m = q.question.match(
+    /(?:select|choose|mark|pick|tick|identify)\s+(?:any\s+|the\s+)?(two|three|four|2|3|4)\b|\b(two|three|four|2|3|4)\s+(?:correct|right|best)\s+(?:answers|options|choices)/i,
+  );
+  const word = (m?.[1] ?? m?.[2])?.toLowerCase();
+  return word ? (COUNT_WORDS[word] ?? null) : null;
+}
+
+/** Decides automatically whether a question allows several answers: the flag, or wording such as "select all that apply". */
+export function isMultiAnswer(q: { question: string; multipleAnswer?: boolean }): boolean {
+  return !!q.multipleAnswer || MULTI_HINTS.test(q.question);
+}
 
 const ROMAN_OR_DIGIT_TO_LETTER: Record<string, string> = {
   '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', '6': 'F', '7': 'G', '8': 'H',
@@ -106,4 +122,37 @@ export function parseMcqText(rawText: string): ParsedMcq {
   if (usedDigits) parseConfidence -= 0.1;
 
   return { question, options, multipleAnswer, parseConfidence: Math.max(0, Math.round(parseConfidence * 100) / 100), warnings };
+}
+
+/** Line that clearly begins a new question ("Q2.", "Question 3:", "2)" etc.). */
+const QUESTION_START = /^\s*(?:(q(?:uestion)?\s*\.?\s*)(\d{1,3})|(\d{1,3}))\s*[.):\]-]?\s+\S/i;
+const LETTER_OPTION = /^\s*[([]?\s*[A-Ha-h]\s*[)\].:-]\s*\S/;
+
+/**
+ * Splits OCR text that may contain several MCQs into separate questions.
+ * A numbered line starts a new question when the current block already has
+ * at least two lettered options, or when it is explicitly prefixed with "Q"/"Question".
+ */
+export function parseMcqDocument(rawText: string): ParsedMcq[] {
+  const lines = rawText.replace(/\r\n?/g, '\n').split('\n');
+  const blocks: string[][] = [[]];
+  let letterOptions = 0;
+  for (const line of lines) {
+    const m = line.match(QUESTION_START);
+    const explicit = !!m?.[1];
+    const current = blocks[blocks.length - 1]!;
+    if (m && current.some((l) => l.trim()) && (explicit || letterOptions >= 2)) {
+      blocks.push([line]);
+      letterOptions = 0;
+      continue;
+    }
+    if (LETTER_OPTION.test(line)) letterOptions++;
+    current.push(line);
+  }
+  const parsed = blocks
+    .map((b) => b.join('\n').trim())
+    .filter(Boolean)
+    .map(parseMcqText)
+    .filter((p) => p.question.length > 0 || p.options.length > 0);
+  return parsed.length > 0 ? parsed : [parseMcqText(rawText)];
 }

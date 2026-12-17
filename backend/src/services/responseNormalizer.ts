@@ -1,3 +1,4 @@
+import { expectedAnswerCount, isMultiAnswer } from './ocrParser.js';
 import { RawAiResponseSchema } from '../schemas/aiResponse.schema.js';
 import type { McqQuestion, NormalizedAnswer } from '../types/index.js';
 
@@ -100,7 +101,11 @@ export function normalizeAiResponse(parsed: unknown, q: McqQuestion): NormalizeO
   if (invalid.length > 0) {
     return { ok: false, reason: `selected option(s) not present in the question: ${invalid.join(', ')}` };
   }
-  if (!q.multipleAnswer && resolved.length > 1) {
+  const wanted = expectedAnswerCount(q);
+  if (wanted && resolved.length > 0 && resolved.length !== wanted) {
+    return { ok: false, reason: `the question asks for exactly ${wanted} options but ${resolved.length} were selected` };
+  }
+  if (!isMultiAnswer(q) && !wanted && resolved.length > 1) {
     return { ok: false, reason: 'multiple options selected for a single-answer question' };
   }
 

@@ -61,6 +61,7 @@ mcq-ai-solver/
 │     ├─ types/                    # shared TypeScript types
 │     ├─ utils/                    # logger (redacts secrets), timeouts, errors
 │     └─ tests/                    # Vitest + Supertest test suites
+├─ ocr-service/                    # free Python OCR (RapidOCR + Flask), port 8000
 └─ mobile/
    ├─ .env.example
    ├─ app.json, package.json, tsconfig.json, eslint.config.js
@@ -317,6 +318,50 @@ A provider counts as configured only when **both** its key and its model are set
 
 `MOCK_AI_ENABLED` switches all AI providers at once. There is no mixed mode, so real and simulated answers can never be blended.
 
+### Free real OCR with Python (recommended, no API key)
+
+`ocr-service/` is a small Python service that reads the photo with **RapidOCR**. RapidOCR uses PaddleOCR's PP-OCRv6 models, which are included in the pip package, so it works offline, costs nothing and downloads nothing at runtime. It merges each option letter with its text, handles several questions per photo, ignores app or page text below the question, and never invents text. If it can't see a letter, it warns you instead of guessing.
+
+**One-time setup** (needs Python 3.11 to 3.14 from python.org; tick "Add python.exe to PATH" during install):
+
+```powershell
+cd ocr-service
+py -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+**Run it** in its own PowerShell window and leave it open:
+
+```powershell
+cd ocr-service
+.\.venv\Scripts\python app.py        # ready when it says: Python OCR service ready on http://127.0.0.1:8000
+```
+
+**Point the backend at it:** set these in `backend/.env`, then restart the backend:
+
+```
+OCR_PROVIDER=python
+PYTHON_OCR_URL=http://127.0.0.1:8000
+```
+
+If the service isn't running, the app shows "Python OCR service is not reachable..." together with the command to start it. It never falls back to sample questions.
+
+Run the Python tests: `.\.venv\Scripts\python -m pip install pytest` and then `.\.venv\Scripts\python -m pytest`.
+
+### Real OCR with Gemini Vision (optional)
+
+Gemini Vision reuses your existing `GEMINI_API_KEY`. Add one line to `backend/.env`:
+
+```
+OCR_PROVIDER=gemini-vision
+# optional: a different vision-capable model just for OCR (defaults to GEMINI_MODEL)
+GEMINI_OCR_MODEL=
+```
+
+Gemini returns every multiple-choice question in the photo as structured JSON. The model is told to copy text exactly, never to answer or complete it, and to mark unreadable words as `[unreadable]`. The app then warns you to fix those words. If a photo contains several questions, the OCR preview lets you pick which one to analyze.
+
+If real OCR fails (bad key, quota, timeout), the app shows the real error. It **never** falls back to sample questions. Mock OCR runs only when `OCR_PROVIDER=mock` (or empty), or when you pick **Mock (demo)** in Settings. The app always shows which OCR is active ("Real OCR · Gemini Vision" or the Demo Mode banner).
+
 ### Google Cloud Vision OCR (optional)
 
 1. In Google Cloud Console, enable the **Cloud Vision API** and create a **service account** key (JSON).
@@ -365,7 +410,7 @@ All error responses look like `{ "error": { "code": "...", "message": "...", "de
 | --- | --- | --- | --- |
 | GET | `/api/health` | | Status, demo-mode flags, OCR provider |
 | GET | `/api/providers` | | Provider configuration (never keys), default weights and timeout |
-| POST | `/api/ocr` | multipart `image` (+ optional `provider`: `default`, `mock` or `google-vision`) | JPEG/PNG/WebP/HEIC, max `MAX_UPLOAD_MB` |
+| POST | `/api/ocr` | multipart `image` (+ optional `provider`: `default`, `python`, `gemini-vision`, `google-vision` or `mock`) | JPEG/PNG/WebP/HEIC, max `MAX_UPLOAD_MB`. Returns `questions[]` (every MCQ found) |
 | POST | `/api/analyze` | `{ question, providers?, weights?, timeoutMs?, mockScenario? }` | All providers concurrently + consensus |
 | POST | `/api/analyze/:provider` | `{ question, timeoutMs?, mockScenario? }` | One provider (used for progressive UI) |
 | POST | `/api/consensus` | `{ question, results, weights? }` | Recompute consensus from provider results |
@@ -398,7 +443,8 @@ Results from the build environment:
 | --- | --- |
 | Backend `tsc --noEmit` | passed |
 | Backend ESLint | passed, 0 problems |
-| Backend Vitest | **62 / 62 tests passed** in 6 files |
+| Backend Vitest | **81 / 81 tests passed** in 8 files |
+| Python OCR service (pytest + ruff) | **16 / 16 tests passed**, including a rendered MCQ image read end to end |
 | Backend `npm run build` + real server smoke test (`/api/health`, `/api/analyze`) | passed |
 | Mobile `tsc --noEmit` | passed |
 | Mobile `expo lint` | passed, 0 problems |
@@ -442,5 +488,8 @@ Test coverage: OCR parsing, AI response normalization, weighted voting, unanimou
 | Phone can't open the Expo QR | Make sure Expo Go supports SDK 58 (update Expo Go), or try `npx expo start --tunnel` (this only affects Metro). |
 | `npm install` ERESOLVE errors in `mobile` | Use `npx expo install --fix`, which aligns versions with SDK 58. |
 | Every provider shows "Not configured" | `MOCK_AI_ENABLED=false` but keys or models are missing in `backend/.env`. Set them or switch back to `true`. |
+| "Request to /api/ocr failed before reaching the server: Unsupported FormDataPart implementation" | You are running an old `mobile/services/api.ts`. Expo SDK 58's built-in fetch cannot send `{ uri, name, type }` FormData parts, so the app now uploads an `expo-file-system` `File`. |
+| OCR always returns the same sample questions | `OCR_PROVIDER` is `mock` or empty. Set `OCR_PROVIDER=gemini-vision` and restart the backend. |
+| OCR returns 502 `OCR_FAILED` | The message contains the provider's own reason (e.g. quota or invalid key). Check the backend console for the `ocr failed` log line. |
 | OCR returns 503 `OCR_PROVIDER_NOT_CONFIGURED` | Google Vision was selected without `GOOGLE_APPLICATION_CREDENTIALS`. Pick **Mock** or **Server default** in Settings, or configure Vision. |
 | PowerShell blocks `npm`/`npx` scripts ("running scripts is disabled") | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. |

@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { ApiController } from '../controllers/ApiController.js';
 
-export function createApiRouter(controller: ApiController, deps: { upload: RequestHandler; auth: RequestHandler }) {
+export function createApiRouter(controller: ApiController, deps: { upload: RequestHandler; auth: RequestHandler; voice?: { upload: RequestHandler; handler: RequestHandler } }) {
   const router = Router();
   router.get('/health', controller.health);
 
@@ -13,5 +13,6 @@ export function createApiRouter(controller: ApiController, deps: { upload: Reque
   router.post('/analyze/:provider', controller.analyzeSingle);
   router.post('/consensus', controller.consensus);
   router.post('/verify', controller.verify);
+  if (deps.voice) router.post('/transcribe', deps.voice.upload, deps.voice.handler);
   return router;
 }

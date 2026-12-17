@@ -13,6 +13,7 @@ import { DEFAULT_WEIGHTS } from '../services/AnswerConsensusService.js';
 import type { OcrService } from '../services/OcrService.js';
 import { ApiError } from '../utils/errors.js';
 import { assertImageSignature, deleteTempFile } from '../middleware/upload.js';
+import { logger } from '../utils/logger.js';
 
 const startedAt = Date.now();
 
@@ -29,7 +30,7 @@ export class ApiController {
       service: 'mcq-ai-solver-backend',
       mockAi: this.analysis.isMock,
       ocrProvider: this.ocr.defaultProviderId,
-      mockOcr: this.ocr.defaultProviderId === 'mock',
+      mockOcr: this.ocr.defaultIsMock,
       authRequired: !!this.config.API_ACCESS_TOKEN,
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       time: new Date().toISOString(),
@@ -47,11 +48,30 @@ export class ApiController {
 
   ocrUpload = async (req: Request, res: Response) => {
     const file = req.file;
+    const requestId = res.locals.requestId as string | undefined;
+    // Metadata only: never the image bytes.
+    logger.info('ocr upload received', {
+      requestId,
+      contentType: (req.header('content-type') ?? '').split(';')[0],
+      contentLength: req.header('content-length') ?? null,
+      hasFile: !!file,
+      field: file?.fieldname ?? null,
+      fileMime: file?.mimetype ?? null,
+      fileBytes: file?.size ?? null,
+      bodyFields: Object.keys(req.body ?? {}),
+    });
     try {
-      if (!file) throw new ApiError(400, 'IMAGE_REQUIRED', 'Send the image as multipart/form-data field "image".');
-      await assertImageSignature(file.path);
+      if (!file) {
+        throw new ApiError(
+          400,
+          'IMAGE_REQUIRED',
+          `No image received. Send multipart/form-data with the file in field "image" (got content-type "${(req.header('content-type') ?? 'none').split(';')[0]}").`,
+        );
+      }
+      if (file.size === 0) throw new ApiError(400, 'EMPTY_IMAGE', 'The uploaded image is empty (0 bytes).');
+      const mimeType = await assertImageSignature(file.path);
       const { provider } = OcrRequestFieldsSchema.parse(req.body ?? {});
-      const result = await this.ocr.extract(file.path, provider);
+      const result = await this.ocr.extract({ filePath: file.path, mimeType }, provider, requestId);
       res.json(result);
     } finally {
       // Temporary uploads are always removed, including on errors.

@@ -9,7 +9,7 @@ export const requestContext: RequestHandler = (req, res, next) => {
   res.setHeader('X-Request-Id', requestId);
   const started = Date.now();
   res.on('finish', () => {
-    logger.info('request', { requestId, method: req.method, path: req.path, status: res.statusCode, ms: Date.now() - started });
+    logger.info('request', { requestId, method: req.method, path: req.originalUrl.split('?')[0], status: res.statusCode, ms: Date.now() - started });
   });
   next();
 };

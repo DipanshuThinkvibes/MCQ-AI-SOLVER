@@ -21,7 +21,7 @@ export function createAiProviders(config: AppConfig, opts: { mockDelayScale?: nu
   }
   return {
     openai: new OpenAIProvider(config.OPENAI_API_KEY, config.OPENAI_MODEL),
-    gemini: new GeminiProvider(config.GEMINI_API_KEY, config.GEMINI_MODEL),
+    gemini: new GeminiProvider(config.GEMINI_API_KEY, config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL),
     claude: new ClaudeProvider(config.ANTHROPIC_API_KEY, config.ANTHROPIC_MODEL),
     deepseek: new DeepSeekProvider(config.DEEPSEEK_API_KEY, config.DEEPSEEK_MODEL, config.DEEPSEEK_BASE_URL),
   };

@@ -23,10 +23,5 @@ export const RawAiResponseSchema = z.object({
 export type RawAiResponse = z.infer<typeof RawAiResponseSchema>;
 
 /** JSON schema (draft-07 compatible) describing the expected response, embedded in prompts. */
-export const AI_RESPONSE_JSON_TEMPLATE = `{
-  "selectedOptions": ["B"],
-  "answerText": "Selected answer text",
-  "confidence": 90,
-  "explanation": "Concise explanation of the answer.",
-  "isAmbiguous": false
-}`;
+export const AI_RESPONSE_JSON_TEMPLATE =
+  '{"selectedOptions":["B"],"answerText":"option text","confidence":90,"explanation":"one sentence","isAmbiguous":false}';

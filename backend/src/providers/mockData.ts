@@ -41,4 +41,19 @@ export const MOCK_SAMPLES: MockSample[] = [
     rawText: 'What is the chemical symbol for gold? A) Ag B) Au C) Gd D) Go',
     answer: ['B'],
   },
+  {
+    rawText: [
+      '1. What is the boiling point of water at sea level?',
+      'A) 90 °C',
+      'B) 100 °C',
+      'C) 110 °C',
+      'D) 120 °C',
+      '2. Which gas do plants absorb from the atmosphere?',
+      'A) Oxygen',
+      'B) Nitrogen',
+      'C) Carbon dioxide',
+      'D) Helium',
+    ].join('\n'),
+    answer: ['B'],
+  },
 ];
